@@ -1,5 +1,5 @@
 const express = require("express");
-const cookieParser = require("cookie-parser");
+const cookieParser = require("cookie-parser"); //changed
 const jwt = require("jsonwebtoken");
 const requestLogger = require("./middleware/logger");
 const authMiddleware = require("./middleware/auth");
@@ -15,8 +15,7 @@ const otpStore = {};
 // Middleware
 app.use(requestLogger);
 app.use(express.json());
-
-
+app.use(cookieParser()); //missing this one
 app.get("/", (req, res) => {
   res.json({
     challenge: "Complete the Authentication Flow",
@@ -36,7 +35,7 @@ app.post("/auth/login", (req, res) => {
 
     // Generate session and OTP
     const loginSessionId = Math.random().toString(36).substring(7);
-    const otp = Math.floor(100000 + Math.random() * 900000); // 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString(); //converting otp => string
 
     // Store session with 2-minute expiry
     loginSessions[loginSessionId] = {
@@ -49,8 +48,8 @@ app.post("/auth/login", (req, res) => {
     // Store OTP
     otpStore[loginSessionId] = otp;
 
-    console.log(`[OTP] Session ${loginSessionId} generated`);
-
+    // console.log(`[OTP] Session ${loginSessionId} generated`);
+    console.log(`[OTP] Session ${loginSessionId} OTP: ${otp}`);
     return res.status(200).json({
       message: "OTP sent",
       loginSessionId,
@@ -68,9 +67,7 @@ app.post("/auth/verify-otp", (req, res) => {
     const { loginSessionId, otp } = req.body;
 
     if (!loginSessionId || !otp) {
-      return res
-        .status(400)
-        .json({ error: "loginSessionId and otp required" });
+      return res.status(400).json({ error: "loginSessionId and otp required" });
     }
 
     const session = loginSessions[loginSessionId];
@@ -83,7 +80,7 @@ app.post("/auth/verify-otp", (req, res) => {
       return res.status(401).json({ error: "Session expired" });
     }
 
-    if (parseInt(otp) !== otpStore[loginSessionId]) {
+    if (otp !== otpStore[loginSessionId]) {
       return res.status(401).json({ error: "Invalid OTP" });
     }
 
@@ -108,53 +105,31 @@ app.post("/auth/verify-otp", (req, res) => {
 });
 
 app.post("/auth/token", (req, res) => {
-  try {
-    const token = req.headers.authorization;
+  const sessionId = req.cookies.session_token;
 
-    if (!token) {
-      return res
-        .status(401)
-        .json({ error: "Unauthorized - valid session required" });
-    }
-
-    const session = loginSessions[token.replace("Bearer ", "")];
-
-    if (!session) {
-      return res.status(401).json({ error: "Invalid session" });
-    }
-
-    // Generate JWT
-    const secret = process.env.JWT_SECRET || "default-secret-key";
-
-    const accessToken = jwt.sign(
-      {
-        email: session.email,
-        sessionId: token,
-      },
-      secret,
-      {
-        expiresIn: "15m",
-      }
-    );
-
-    return res.status(200).json({
-      access_token: accessToken,
-      expires_in: 900,
-    });
-  } catch (error) {
-    return res.status(500).json({
-      status: "error",
-      message: "Token generation failed",
-    });
+  if (!sessionId) {
+    return res.status(401).json({ error: "Session cookie missing" });
   }
-});
 
+  const session = loginSessions[sessionId];
+  if (!session) {
+    return res.status(401).json({ error: "Invalid session" });
+  }
+
+  const secret = process.env.JWT_SECRET || "default-secret-key";
+
+  const accessToken = jwt.sign({ email: session.email }, secret, {
+    expiresIn: "15m",
+  });
+
+  return res.json({ access_token: accessToken });
+});
 // Protected route example
 app.get("/protected", authMiddleware, (req, res) => {
   return res.json({
     message: "Access granted",
     user: req.user,
-    success_flag: `FLAG-${Buffer.from(req.user.email + "_COMPLETED_ASSIGNMENT").toString('base64')}`,
+    success_flag: `FLAG-${Buffer.from(req.user.email + "_COMPLETED_ASSIGNMENT").toString("base64")}`,
   });
 });
 
