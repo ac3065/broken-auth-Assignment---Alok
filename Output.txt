@@ -1,0 +1,20 @@
+=== TASK 1 LOGIN ===
+OTP sent
+loginSessionId: ykhc18
+
+=== TASK 2 VERIFY OTP ===
+OTP verified
+
+=== TASK 3 TOKEN ===
+{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6ImFsb2tAZXhhbXBsZS5jb20iLCJpYXQiOjE3NzA5MDgzODMsImV4cCI6MTc3MDkwOTI4M30.0vkqBa5SX882t5j3ep77saN8CmoaxTkqKs2f61nCiZw"}
+
+=== TASK 4 PROTECTED ===
+{
+"message": "Access granted",
+"user": {
+"email": "alok@example.com",
+"iat": 1770908383,
+"exp": 1770909283
+},
+"success_flag": "FLAG-YWxva0BleGFtcGxlLmNvbV9DT01QTEVURURfQVNTSUdOTUVOVA=="
+}
